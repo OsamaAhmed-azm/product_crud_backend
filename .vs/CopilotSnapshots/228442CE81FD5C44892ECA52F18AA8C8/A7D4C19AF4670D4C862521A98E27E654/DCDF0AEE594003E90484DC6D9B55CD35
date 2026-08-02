@@ -1,0 +1,48 @@
+﻿using FlutterBackend.Data;
+using FlutterBackend.Repositories;
+using FlutterBackend.Services;
+using Microsoft.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Configure Entity Framework - use SQL Server for persistent storage
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// Register application services and repositories
+builder.Services.AddScoped<IProductRepository, ProductRepository>();
+builder.Services.AddScoped<IProductService, ProductService>();
+
+// Controllers and OpenAPI / Swagger
+builder.Services.AddControllers();
+// Add Swagger/OpenAPI generation (Swashbuckle)
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+// Keep AddOpenApi if you rely on Microsoft.OpenApi conveniences
+builder.Services.AddOpenApi();
+
+var app = builder.Build();
+
+// Configure middleware
+if (app.Environment.IsDevelopment())
+{
+    // Enable Swagger JSON and Swagger UI in development
+    app.UseSwagger();
+    app.UseSwaggerUI();
+
+    // Keep mapping Microsoft.OpenApi endpoints if used elsewhere
+    app.MapOpenApi();
+}
+
+app.UseHttpsRedirection();
+
+app.MapControllers();
+
+// Apply pending EF Core migrations on startup (creates database if needed)
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    db.Database.Migrate();
+}
+
+app.Run();

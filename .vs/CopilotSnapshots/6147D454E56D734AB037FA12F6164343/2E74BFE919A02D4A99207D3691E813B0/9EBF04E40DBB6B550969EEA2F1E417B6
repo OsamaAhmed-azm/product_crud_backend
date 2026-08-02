@@ -1,0 +1,32 @@
+﻿using FlutterBackend.Data;
+using FlutterBackend.Repositories;
+using FlutterBackend.Services;
+using Microsoft.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Configure Entity Framework - in-memory for easy local testing
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseInMemoryDatabase("FlutterBackendDb"));
+
+// Register application services and repositories
+builder.Services.AddScoped<IProductRepository, ProductRepository>();
+builder.Services.AddScoped<IProductService, ProductService>();
+
+// Controllers and OpenAPI (uses Microsoft.AspNetCore.OpenApi package)
+builder.Services.AddControllers();
+builder.Services.AddOpenApi();
+
+var app = builder.Build();
+
+// Configure middleware
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
+
+app.UseHttpsRedirection();
+
+app.MapControllers();
+
+app.Run();
